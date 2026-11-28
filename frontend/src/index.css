@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Variables de diseño: tema Obsidian & Sovereign Gold / Verification Emerald */
+:root {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #070b10;
+  color: #e8edf3;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Fondo atmosférico con malla radial sutil y cuadrícula arquitectónica */
+.bg-architectural-grid {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(212, 175, 55, 0.09), transparent 36%),
+    radial-gradient(circle at 85% 18%, rgba(16, 185, 129, 0.08), transparent 34%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+}
+
+/* Superficie de cristal oscuro refinado */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(16, 23, 33, 0.88) 0%, rgba(11, 16, 24, 0.92) 100%);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* Scrollbar discreto */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.45);
+}
