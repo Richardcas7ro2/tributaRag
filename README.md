@@ -56,5 +56,3 @@ Las 17 pruebas unitarias validan Value Objects, fusión RRF, casos de uso y endp
 cd backend
 .venv/bin/pytest
 ```
-
-Para ver el diseño completo, diagramas y contratos, consulta [ARCHITECTURE.md](./ARCHITECTURE.md).

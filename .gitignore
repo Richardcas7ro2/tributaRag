@@ -21,7 +21,13 @@ backend/chroma_db/
 # Dependencias y build del Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/.vite/
 *.tsbuildinfo
+
+# Documentos académicos y guías internas (solo locales)
+ARCHITECTURE.md
+PRESENTACION_GUION.md
+Proyecto Final Diplomado.pdf
 
 # Archivos de sistema operativo y editores
 .DS_Store
