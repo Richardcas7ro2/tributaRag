@@ -1,6 +1,6 @@
 /**
- * Vista de observabilidad (`KnowledgeBasePage`): inventario de los 5 PDFs DIAN,
- * configuración activa del pipeline LangChain v1 y control de re-indexación.
+ * Vista de Base de Conocimiento (`KnowledgeBasePage`): inventario tabular estilo Linear
+ * con titular escultórico metálico, tarjetas Spotlight y botones biselados.
  */
 
 import { motion } from "framer-motion";
@@ -10,7 +10,6 @@ import {
   Cpu,
   Database,
   FileText,
-  Layers,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -21,6 +20,7 @@ import type {
   IngestResponse,
   PipelineConfigResponse,
 } from "../../domain/types/rag";
+import { SpotlightCard } from "../components/SpotlightCard";
 
 interface KnowledgeBasePageProps {
   health: HealthResponse | null;
@@ -51,29 +51,33 @@ export function KnowledgeBasePage({
   onTriggerIngest,
 }: KnowledgeBasePageProps) {
   return (
-    <div className="space-y-6">
-      {/* Cabecera y acciones de ingesta */}
-      <section className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
+    <div className="mx-auto max-w-[1220px] space-y-7 px-6 py-9">
+      {/* Encabezado escultórico + botones biselados */}
+      <motion.section
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-6"
+      >
         <div>
-          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-medium text-amber-300">
-            <Database className="h-3.5 w-3.5" />
-            Base Vectorial ChromaDB (`langchain-chroma`)
-          </span>
-          <h2 className="font-display mt-3 text-2xl font-semibold text-slate-50">
-            Base de Conocimiento & Arquitectura Activa
+          <h2 className="linear-heading text-3xl font-semibold leading-tight sm:text-[34px]">
+            Base de conocimiento
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Documentos oficiales de la DIAN indexados y parámetros observables del
-            pipeline Clean Architecture.
+          <p className="mt-2 text-[15px] text-[#8B92A0]">
+            PDFs oficiales de la DIAN en{" "}
+            <code className="font-mono-tech rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-xs text-[#E5E7EB]">
+              data/pdfs/
+            </code>{" "}
+            e índice vectorial ChromaDB.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onRefresh}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500"
+            className="linear-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-[#D1D5DB] hover:text-white"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
@@ -83,32 +87,64 @@ export function KnowledgeBasePage({
             type="button"
             onClick={() => onTriggerIngest(true)}
             disabled={isIngesting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
+            className="linear-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold disabled:opacity-40"
           >
             {isIngesting ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Indexando PDFs...</span>
+                <span>Indexando...</span>
               </>
             ) : (
               <>
                 <Database className="h-3.5 w-3.5" />
-                <span>Re-indexar Base Vectorial</span>
+                <span>Re-indexar base</span>
               </>
             )}
           </button>
         </div>
-      </section>
+      </motion.section>
+
+      {/* Franja de métricas con efecto Spotlight interactivo */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <SpotlightCard className="rounded-xl px-5 py-4">
+          <p className="text-xs text-[#7A808B]">Documentos PDF DIAN</p>
+          <p className="font-mono-tech mt-1.5 text-2xl font-semibold text-white">
+            {documents?.total_documents ?? "—"}
+          </p>
+        </SpotlightCard>
+        <SpotlightCard className="rounded-xl px-5 py-4">
+          <p className="text-xs text-[#7A808B]">Chunks vectorizados</p>
+          <p className="font-mono-tech mt-1.5 text-2xl font-semibold text-[#8B95F2]">
+            {health?.indexed_chunks ?? "—"}
+          </p>
+        </SpotlightCard>
+        <SpotlightCard className="rounded-xl px-5 py-4">
+          <p className="text-xs text-[#7A808B]">Estado del índice</p>
+          <p className="mt-2 flex items-center gap-2 text-base font-semibold text-white">
+            <span className="relative flex h-2.5 w-2.5">
+              {health?.vector_store_ready && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+              )}
+              <span
+                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                  health?.vector_store_ready ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+            </span>
+            {health?.vector_store_ready ? "Operativo" : "Pendiente de ingesta"}
+          </p>
+        </SpotlightCard>
+      </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <p>{error}</p>
         </div>
       )}
 
       {lastIngest && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-200">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <span>
             Ingesta completada: <strong>{lastIngest.documents_processed}</strong> PDFs ·{" "}
@@ -119,137 +155,111 @@ export function KnowledgeBasePage({
         </div>
       )}
 
-      {/* Métricas globales */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="glass-panel rounded-2xl p-4">
-          <p className="font-mono-tech text-[11px] text-slate-400 uppercase">
-            Documentos PDF DIAN
-          </p>
-          <p className="font-display mt-2 text-3xl font-semibold text-amber-300">
-            {documents?.total_documents ?? "—"}
-          </p>
-        </div>
-        <div className="glass-panel rounded-2xl p-4">
-          <p className="font-mono-tech text-[11px] text-slate-400 uppercase">
-            Chunks Vectorizados
-          </p>
-          <p className="font-display mt-2 text-3xl font-semibold text-emerald-300">
-            {health?.indexed_chunks ?? "—"}
-          </p>
-        </div>
-        <div className="glass-panel rounded-2xl p-4">
-          <p className="font-mono-tech text-[11px] text-slate-400 uppercase">
-            Estado del Índice
-          </p>
-          <p className="font-display mt-2 text-2xl font-semibold text-slate-100">
-            {health?.vector_store_ready ? "Operativo" : "Pendiente de Ingesta"}
-          </p>
-        </div>
-      </div>
-
-      {/* Grid de PDFs + Configuración del Pipeline */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Inventario de PDFs */}
-        <section className="space-y-3 lg:col-span-7">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300 uppercase">
-            <FileText className="h-4 w-4 text-amber-400" />
-            <span>Documentos Oficiales en `data/pdfs/`</span>
+        {/* Lista tabular de los 5 PDFs con Spotlight */}
+        <SpotlightCard className="overflow-hidden rounded-xl lg:col-span-7">
+          <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3.5">
+            <FileText className="h-4 w-4 text-[#8B95F2]" />
+            <h3 className="text-xs font-semibold text-[#E5E7EB]">
+              Documentos oficiales indexados
+            </h3>
           </div>
 
-          <div className="space-y-2.5">
-            {documents?.documents.map((doc, idx) => (
-              <motion.div
+          <div className="divide-y divide-white/[0.05]">
+            {documents?.documents.map((doc) => (
+              <div
                 key={doc.filename}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04 }}
-                className="glass-panel flex items-center justify-between gap-4 rounded-xl p-4"
+                className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.03]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
-                    <FileText className="h-5 w-5" />
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-[#9CA3AF]">
+                    <FileText className="h-4 w-4" />
                   </span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-100">{doc.filename}</p>
-                    <p className="font-mono-tech text-[11px] text-slate-400">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[#F3F4F6]">
+                      {doc.filename}
+                    </p>
+                    <p className="font-mono-tech text-[11px] text-[#7A808B]">
                       {doc.pages_count} páginas · {formatBytes(doc.size_bytes)}
                     </p>
                   </div>
                 </div>
 
                 <span
-                  className={`font-mono-tech rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase ${
+                  className={`shrink-0 rounded-md border px-2.5 py-0.5 text-[10px] font-medium ${
                     doc.indexed
-                      ? "border border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                      : "border border-amber-500/35 bg-amber-500/10 text-amber-300"
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                      : "border-amber-500/25 bg-amber-500/10 text-amber-300"
                   }`}
                 >
                   {doc.indexed ? "Indexado" : "Sin indexar"}
                 </span>
-              </motion.div>
+              </div>
             ))}
           </div>
-        </section>
+        </SpotlightCard>
 
-        {/* Configuración del Pipeline RAG */}
-        <section className="space-y-3 lg:col-span-5">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-300 uppercase">
+        {/* Hiperparámetros del pipeline con Spotlight */}
+        <SpotlightCard className="overflow-hidden rounded-xl lg:col-span-5">
+          <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3.5">
             <Cpu className="h-4 w-4 text-emerald-400" />
-            <span>Hiperparámetros del Pipeline</span>
+            <h3 className="text-xs font-semibold text-[#E5E7EB]">
+              Hiperparámetros del pipeline
+            </h3>
           </div>
 
           {config && (
-            <div className="glass-panel space-y-4 rounded-2xl p-5 text-xs">
-              <div>
-                <p className="font-mono-tech text-[10px] text-amber-300 uppercase">
-                  Estrategia de Recuperación
-                </p>
-                <p className="mt-1 font-medium text-slate-100">{config.retriever_type}</p>
+            <dl className="divide-y divide-white/[0.05] text-xs">
+              <div className="px-5 py-3.5">
+                <dt className="text-[#7A808B]">Estrategia de recuperación</dt>
+                <dd className="mt-1 font-medium text-[#F3F4F6]">
+                  {config.retriever_type}
+                </dd>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-t border-slate-800/80 pt-3">
-                <div>
-                  <p className="text-slate-400">Chunk Size</p>
-                  <p className="font-mono-tech mt-0.5 text-sm font-semibold text-slate-100">
+              <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
+                <div className="px-5 py-3.5">
+                  <dt className="text-[#7A808B]">Chunk size</dt>
+                  <dd className="font-mono-tech mt-0.5 text-sm font-semibold text-white">
                     {config.splitter.chunk_size} chars
-                  </p>
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-slate-400">Overlap</p>
-                  <p className="font-mono-tech mt-0.5 text-sm font-semibold text-slate-100">
+                <div className="px-5 py-3.5">
+                  <dt className="text-[#7A808B]">Overlap</dt>
+                  <dd className="font-mono-tech mt-0.5 text-sm font-semibold text-white">
                     {config.splitter.chunk_overlap} chars
-                  </p>
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-slate-400">MMR Lambda / Fetch-K</p>
-                  <p className="font-mono-tech mt-0.5 text-sm font-semibold text-slate-100">
+              </div>
+
+              <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
+                <div className="px-5 py-3.5">
+                  <dt className="text-[#7A808B]">MMR Lambda / Fetch-K</dt>
+                  <dd className="font-mono-tech mt-0.5 text-sm font-semibold text-white">
                     λ {config.retrieval.mmr_lambda_mult} · {config.retrieval.mmr_fetch_k}
-                  </p>
+                  </dd>
                 </div>
-                <div>
-                  <p className="text-slate-400">Pesos Híbridos RRF</p>
-                  <p className="font-mono-tech mt-0.5 text-sm font-semibold text-slate-100">
+                <div className="px-5 py-3.5">
+                  <dt className="text-[#7A808B]">Pesos híbridos RRF</dt>
+                  <dd className="font-mono-tech mt-0.5 text-sm font-semibold text-white">
                     {Math.round(config.retrieval.mmr_weight * 100)}% /{" "}
                     {Math.round(config.retrieval.similarity_weight * 100)}%
-                  </p>
+                  </dd>
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-slate-800/80 pt-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase">
-                  <Layers className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Modelos Activos (OpenRouter)</span>
-                </div>
-                <p className="font-mono-tech truncate text-[11px] text-slate-300">
+              <div className="space-y-1.5 px-5 py-3.5">
+                <dt className="text-[#7A808B]">Modelos activos (OpenRouter)</dt>
+                <dd className="font-mono-tech truncate text-[11px] text-[#B4BAC6]">
                   Embed: {config.models.embedding}
-                </p>
-                <p className="font-mono-tech truncate text-[11px] text-slate-300">
+                </dd>
+                <dd className="font-mono-tech truncate text-[11px] text-[#B4BAC6]">
                   LLM: {config.models.generation}
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
           )}
-        </section>
+        </SpotlightCard>
       </div>
     </div>
   );

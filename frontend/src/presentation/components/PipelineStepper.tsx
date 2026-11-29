@@ -1,15 +1,12 @@
 /**
- * Componente presentacional: visualizador animado del flujo RAG en 4 etapas.
+ * Componente presentacional: indicador horizontal silencioso de progreso del pipeline RAG.
  *
- * Permite observar en vivo durante la demostración cómo avanza la consulta:
- * 1. Expansión Multi-Query (Pydantic)
- * 2. Búsqueda Híbrida MMR + Similarity (RRF)
- * 3. Generación Estructurada (LangChain + Pydantic)
- * 4. Auditoría de Fidelidad (Grounding Check)
+ * Muestra las 4 etapas de ejecución en una línea sobria de grafito mate sin
+ * animaciones llamativas ni sombras de neón.
  */
 
 import { motion } from "framer-motion";
-import { CheckCircle2, Database, FileCheck2, Loader2, Sparkles, Split } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 
 interface PipelineStepperProps {
   activeStage: number;
@@ -17,30 +14,10 @@ interface PipelineStepperProps {
 }
 
 const STAGES = [
-  {
-    id: 1,
-    title: "Multi-Query",
-    subtitle: "3 variantes tributarias",
-    Icon: Split,
-  },
-  {
-    id: 2,
-    title: "Híbrido RRF",
-    subtitle: "MMR 70% + Sim 30%",
-    Icon: Database,
-  },
-  {
-    id: 3,
-    title: "Generación",
-    subtitle: "Contrato Pydantic v2",
-    Icon: Sparkles,
-  },
-  {
-    id: 4,
-    title: "Grounding",
-    subtitle: "Auditoría de citas",
-    Icon: FileCheck2,
-  },
+  { id: 1, title: "Multi-Query", subtitle: "3 variantes" },
+  { id: 2, title: "Híbrido RRF", subtitle: "MMR + Sim" },
+  { id: 3, title: "Generación", subtitle: "Pydantic v2" },
+  { id: 4, title: "Grounding", subtitle: "Auditoría" },
 ] as const;
 
 export function PipelineStepper({ activeStage, includeEvaluation }: PipelineStepperProps) {
@@ -48,55 +25,49 @@ export function PipelineStepper({ activeStage, includeEvaluation }: PipelineStep
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      className="glass-panel rounded-2xl p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      className="matte-surface rounded-lg p-3.5"
     >
-      <div className="mb-3 flex items-center justify-between">
-        <span className="font-mono-tech text-[11px] font-medium tracking-widest text-amber-300/90 uppercase">
-          Ejecutando Pipeline RAG — Single-Pass Retrieval
+      <div className="mb-3 flex items-center justify-between text-xs">
+        <span className="font-medium text-[#D5D8DE]">
+          Procesando consulta en pipeline RAG
         </span>
-        <span className="flex items-center gap-1.5 text-xs text-slate-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
-          Procesando
+        <span className="inline-flex items-center gap-1.5 text-[#818CF8]">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Ejecutando
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {visibleStages.map((stage) => {
           const isDone = activeStage > stage.id;
           const isCurrent = activeStage === stage.id;
-          const Icon = stage.Icon;
 
           return (
             <div
               key={stage.id}
-              className={`relative rounded-xl border p-3 transition-all duration-300 ${
+              className={`rounded-md border px-3 py-2 transition-colors duration-150 ${
                 isCurrent
-                  ? "border-amber-400/50 bg-amber-400/10 shadow-[0_0_24px_rgba(212,175,55,0.12)]"
+                  ? "border-[#5E6AD2]/50 bg-[#5E6AD2]/10"
                   : isDone
-                    ? "border-emerald-500/35 bg-emerald-500/10"
-                    : "border-slate-800/80 bg-slate-900/40 opacity-55"
+                    ? "border-emerald-500/25 bg-emerald-500/[0.06]"
+                    : "border-white/[0.05] bg-white/[0.02] opacity-50"
               }`}
             >
               <div className="flex items-center justify-between">
-                <Icon
-                  className={`h-4 w-4 ${
-                    isCurrent
-                      ? "text-amber-300"
-                      : isDone
-                        ? "text-emerald-400"
-                        : "text-slate-500"
-                  }`}
-                />
-                {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
+                <span className="font-mono-tech text-[10px] text-[#8A8F98]">
+                  0{stage.id}
+                </span>
+                {isDone && <Check className="h-3 w-3 text-emerald-400" />}
                 {isCurrent && (
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#818CF8]" />
                 )}
               </div>
-              <p className="mt-2 text-xs font-semibold text-slate-100">{stage.title}</p>
-              <p className="text-[11px] text-slate-400">{stage.subtitle}</p>
+              <p className="mt-1 text-xs font-medium text-[#EDEEF0]">{stage.title}</p>
+              <p className="text-[11px] text-[#7A808B]">{stage.subtitle}</p>
             </div>
           );
         })}

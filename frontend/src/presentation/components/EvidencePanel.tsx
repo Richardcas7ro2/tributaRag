@@ -1,13 +1,12 @@
 /**
- * Componente presentacional: Inspector lateral de Evidencia Documental.
+ * Componente presentacional: Inspector derecho de evidencia estilo Linear (`#121316`).
  *
- * Cumple directamente con el criterio de evaluación "capacidad para explicar qué
- * información fue recuperada": muestra las 3 sub-consultas Multi-Query y los
- * fragmentos exactos (archivo PDF, página, estrategias MMR/Similarity y score RRF).
+ * Separado por una única línea vertical de 1px sin tarjetas flotantes anidadas:
+ * lista las 3 sub-consultas Multi-Query y los fragmentos recuperados con su
+ * puntaje RRF y estrategias.
  */
 
-import { motion } from "framer-motion";
-import { FileSearch, Layers, Search, Sparkles } from "lucide-react";
+import { FileSearch } from "lucide-react";
 
 import type { ChatTurn } from "../../domain/types/rag";
 
@@ -24,17 +23,14 @@ export function EvidencePanel({
 }: EvidencePanelProps) {
   if (!activeTurn) {
     return (
-      <aside className="glass-panel flex h-full flex-col items-center justify-center rounded-2xl p-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10 text-amber-300">
-          <FileSearch className="h-6 w-6" />
-        </div>
-        <h3 className="font-display mt-4 text-lg font-semibold text-slate-100">
-          Inspector de Evidencia RAG
-        </h3>
-        <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-400">
-          Realiza una consulta tributaria para inspeccionar las 3 variantes Multi-Query,
-          el puntaje Reciprocal Rank Fusion (RRF) y los fragmentos exactos recuperados de
-          los PDFs de la DIAN.
+      <aside className="flex h-full flex-col items-center justify-center border-l border-white/[0.07] bg-[#121316] p-6 text-center">
+        <FileSearch className="h-6 w-6 text-[#6E7480]" />
+        <p className="mt-3 text-xs font-medium text-[#A8AEB8]">
+          Evidencia documental
+        </p>
+        <p className="mt-1.5 max-w-[240px] text-xs leading-relaxed text-[#6E7480]">
+          Al consultar verás aquí las 3 sub-consultas Multi-Query, los puntajes RRF y los
+          fragmentos exactos recuperados de los PDFs DIAN.
         </p>
       </aside>
     );
@@ -43,97 +39,90 @@ export function EvidencePanel({
   const { expanded_queries: expandedQueries, chunks } = activeTurn.response;
 
   return (
-    <aside className="glass-panel flex h-full flex-col overflow-hidden rounded-2xl">
-      {/* Cabecera del inspector */}
-      <div className="border-b border-slate-800/80 px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-amber-400" />
-          <h3 className="text-xs font-semibold tracking-wider text-slate-100 uppercase">
-            Inspector de Evidencia
-          </h3>
-        </div>
-        <p className="mt-1 line-clamp-1 text-xs text-slate-400">{activeTurn.question}</p>
+    <aside className="flex h-full flex-col border-l border-white/[0.07] bg-[#121316]">
+      {/* Encabezado limpio */}
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+        <span className="text-xs font-medium text-[#D5D8DE]">
+          Evidencia documental
+        </span>
+        <span className="font-mono-tech text-[10px] text-[#7A808B]">
+          Multi-Query · RRF
+        </span>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        {/* Sección 1: Variantes generadas por Multi-Query */}
-        <div>
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-amber-300/90 uppercase">
-            <Search className="h-3.5 w-3.5" />
-            <span>Expansión Multi-Query ({expandedQueries.length})</span>
+      <div className="flex-1 divide-y divide-white/[0.06] overflow-y-auto">
+        {/* Bloque 1: Sub-consultas generadas */}
+        <div className="p-4">
+          <div className="mb-2.5 flex items-center justify-between text-[11px] text-[#7A808B]">
+            <span className="font-medium text-[#A8AEB8]">Expansión Multi-Query</span>
+            <span className="font-mono-tech">{expandedQueries.length} generadas</span>
           </div>
-          <ul className="space-y-1.5">
+          <ol className="space-y-1.5">
             {expandedQueries.map((subQuery, idx) => (
               <li
                 key={`${idx}-${subQuery.slice(0, 12)}`}
-                className="rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs text-slate-300"
+                className="rounded-md border border-white/[0.06] bg-[#16181D] px-3 py-2 text-xs leading-relaxed text-[#B4B9C2]"
               >
-                <span className="font-mono-tech mr-2 text-[10px] font-semibold text-amber-400">
-                  Q{idx + 1}
+                <span className="font-mono-tech mr-2 text-[10px] text-[#818CF8]">
+                  {idx + 1}.
                 </span>
                 {subQuery}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
 
-        {/* Sección 2: Fragmentos exactos fusionados por RRF */}
-        <div>
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-emerald-300/90 uppercase">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Fragmentos Recuperados ({chunks.length})</span>
+        {/* Bloque 2: Fragmentos recuperados */}
+        <div className="p-4">
+          <div className="mb-3 flex items-center justify-between text-[11px] text-[#7A808B]">
+            <span className="font-medium text-[#A8AEB8]">Fragmentos recuperados</span>
+            <span className="font-mono-tech">Top {chunks.length}</span>
           </div>
 
           <div className="space-y-3">
             {chunks.map((chunk) => {
               const isHighlighted = highlightedFragment === chunk.fragmento;
               return (
-                <motion.div
+                <div
                   key={`${chunk.fragmento}-${chunk.fuente}-${chunk.pagina}`}
-                  layout
                   onClick={() => onSelectFragment(chunk.fragmento)}
-                  className={`cursor-pointer rounded-xl border p-3.5 transition-all ${
+                  className={`cursor-pointer rounded-lg border p-3 transition-colors duration-150 ${
                     isHighlighted
-                      ? "border-amber-400/70 bg-amber-400/10 shadow-[0_0_24px_rgba(212,175,55,0.16)]"
-                      : "border-slate-800/90 bg-slate-900/55 hover:border-slate-700"
+                      ? "border-[#5E6AD2] bg-[#5E6AD2]/10"
+                      : "border-white/[0.07] bg-[#16181D] hover:border-white/[0.15]"
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono-tech rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[11px] font-semibold text-[#818CF8]">
                       Fragmento #{chunk.fragmento}
                     </span>
-                    <span className="font-mono-tech text-[10px] text-slate-400">
+                    <span className="font-mono-tech text-[10px] text-[#8A8F98]">
                       RRF {chunk.score_rrf.toFixed(4)}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs font-semibold text-slate-100">
+                  <p className="mt-1.5 text-xs font-medium text-[#EDEEF0]">
                     {chunk.fuente}{" "}
-                    <span className="font-mono-tech font-normal text-slate-400">
-                      · Pág. {chunk.pagina}
+                    <span className="font-mono-tech font-normal text-[#7A808B]">
+                      · p. {chunk.pagina}
                     </span>
                   </p>
 
-                  {/* Etiquetas de estrategia (MMR / Similarity) */}
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {chunk.estrategias.map((strategy) => (
                       <span
                         key={strategy}
-                        className={`font-mono-tech rounded px-1.5 py-0.5 text-[10px] uppercase ${
-                          strategy === "mmr"
-                            ? "bg-sky-500/15 text-sky-300"
-                            : "bg-emerald-500/15 text-emerald-300"
-                        }`}
+                        className="font-mono-tech rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] uppercase text-[#A8AEB8]"
                       >
                         {strategy}
                       </span>
                     ))}
                   </div>
 
-                  <p className="mt-2.5 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg bg-slate-950/60 p-2.5 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-line rounded-md bg-[#0E0F12] p-2.5 text-xs leading-relaxed text-[#A8AEB8]">
                     {chunk.contenido}
                   </p>
-                </motion.div>
+                </div>
               );
             })}
           </div>

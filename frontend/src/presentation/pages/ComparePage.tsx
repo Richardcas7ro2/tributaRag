@@ -1,9 +1,6 @@
 /**
- * Vista comparativa (`ComparePage`): demostración lado a lado "Sin RAG vs. Con RAG".
- *
- * Permite ejecutar la misma pregunta tributaria contra el LLM puro (sin acceso
- * a documentos) y contra el pipeline RAG completo, dejando en evidencia el valor
- * de la recuperación documental, las citas exactas y la auditoría de fidelidad.
+ * Vista comparativa (`ComparePage`): contraste "Sin RAG vs. Con RAG" estilo Linear
+ * con titular metálico de impacto, SpotlightCards y vista previa de carriles listos.
  */
 
 import { type FormEvent, useState } from "react";
@@ -12,14 +9,17 @@ import {
   AlertCircle,
   Bot,
   Clock,
+  FileText,
   GitCompareArrows,
   Loader2,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 import { useCompareModes } from "../../application/hooks/useCompareModes";
 import { SUGGESTED_DIAN_QUESTIONS } from "../../domain/types/rag";
 import { AnswerCard } from "../components/AnswerCard";
+import { SpotlightCard } from "../components/SpotlightCard";
 
 interface ComparePageProps {
   onInspectTrace: (traceId: string) => void;
@@ -35,39 +35,39 @@ export function ComparePage({ onInspectTrace }: ComparePageProps) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Cabecera explicativa + formulario de disparo */}
-      <section className="glass-panel rounded-3xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
-              <GitCompareArrows className="h-3.5 w-3.5" />
-              Demostración de Impacto RAG
-            </span>
-            <h2 className="font-display mt-3 text-2xl font-semibold text-slate-50">
-              Sin RAG <span className="text-slate-500">vs.</span>{" "}
-              <span className="text-amber-300">Con RAG (DIAN)</span>
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-400">
-              Compara en vivo la respuesta genérica del modelo de lenguaje frente a
-              nuestra arquitectura fundamentada en los 5 PDFs oficiales de la DIAN.
-            </p>
-          </div>
+    <div className="mx-auto max-w-[1220px] space-y-7 px-6 py-9">
+      {/* Cabecera con titular escultórico Linear */}
+      <motion.section
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="space-y-5 border-b border-white/[0.07] pb-7"
+      >
+        <div>
+          <h2 className="linear-heading text-3xl font-semibold leading-tight sm:text-[34px]">
+            Sin RAG vs. Con RAG (DIAN)
+          </h2>
+          <p className="mt-2.5 max-w-[66ch] text-[15px] leading-relaxed text-[#8B92A0]">
+            Ejecuta la misma pregunta tributaria contra el modelo de lenguaje directo y
+            contra nuestro pipeline RAG fundamentado en los 5 PDFs oficiales de la DIAN.
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Escribe una pregunta tributaria para comparar ambos modos..."
-            disabled={isComparing}
-            className="flex-1 rounded-xl border border-slate-700/80 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-          />
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="matte-surface flex flex-1 items-center rounded-xl px-1 transition-colors focus-within:border-[#5E6AD2]/60">
+            <input
+              type="text"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Escribe una pregunta tributaria para comparar ambos modos..."
+              disabled={isComparing}
+              className="w-full bg-transparent px-3 py-3 text-sm text-[#F3F4F6] placeholder-[#6C727F] focus:outline-none disabled:opacity-50"
+            />
+          </div>
           <button
             type="submit"
             disabled={isComparing || question.trim().length < 3}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-3 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-40"
+            className="linear-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-35"
           >
             {isComparing ? (
               <>
@@ -77,79 +77,125 @@ export function ComparePage({ onInspectTrace }: ComparePageProps) {
             ) : (
               <>
                 <GitCompareArrows className="h-4 w-4" />
-                <span>Ejecutar Comparativa</span>
+                <span>Ejecutar comparativa</span>
               </>
             )}
           </button>
         </form>
 
-        {/* Accesos rápidos */}
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-[#6C727F]">Ejemplos listos:</span>
           {SUGGESTED_DIAN_QUESTIONS.slice(0, 3).map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => setQuestion(item.question)}
-              className="rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-[11px] text-slate-400 transition hover:border-amber-400/40 hover:text-amber-200"
+              className="linear-btn-secondary rounded-lg px-3 py-1.5 text-xs text-[#B4BAC6] hover:text-white"
             >
               {item.label}
             </button>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <p>{error}</p>
         </div>
       )}
 
-      {/* Resultados divididos lado a lado */}
-      {comparison && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 gap-6 lg:grid-cols-2"
-        >
-          {/* Columna izquierda: LLM puro sin contexto */}
-          <article className="glass-panel flex flex-col rounded-2xl border-slate-700/70 p-5">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-800/80 pb-3">
+      {/* Estado previo compuesto (evita el vacío plano antes de ejecutar) */}
+      {!comparison && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <SpotlightCard className="rounded-xl p-6">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-[#9CA3AF]">
                   <Bot className="h-4 w-4" />
                 </span>
                 <div>
-                  <h3 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
+                  <h3 className="text-sm font-semibold text-[#F3F4F6]">
                     LLM Directo (Sin RAG)
                   </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Sin acceso a PDFs · Sin citas verificables
+                  <p className="text-xs text-[#6C727F]">Línea base sin documentos</p>
+                </div>
+              </div>
+              <span className="font-mono-tech rounded border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] text-[#8B92A0]">
+                0 PDFs
+              </span>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-[#8B92A0]">
+              Responde únicamente desde los pesos de entrenamiento del modelo. Ante fechas
+              del Calendario Tributario 2026 tiende a rechazar la consulta por corte de
+              conocimiento o mezclar vigencias anteriores.
+            </p>
+          </SpotlightCard>
+
+          <SpotlightCard className="rounded-xl border-[#5E6AD2]/30 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5E6AD2]/15 text-[#8B95F2] ring-1 ring-[#5E6AD2]/35">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                    TributaRAG (Con RAG DIAN)
+                  </h3>
+                  <p className="text-xs text-[#8B92A0]">
+                    Multi-Query · Híbrido RRF · Pydantic v2 · Grounding
                   </p>
                 </div>
               </div>
-              <span className="font-mono-tech inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-400">
+              <span className="font-mono-tech inline-flex items-center gap-1 rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">
+                <FileText className="h-3 w-3" />5 PDFs DIAN
+              </span>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-[#A1A8B5]">
+              Recupera el fragmento exacto en ChromaDB, devuelve fechas verificables con
+              archivo y página exactos, valida el contrato con Pydantic y calcula un
+              puntaje objetivo de fidelidad.
+            </p>
+          </SpotlightCard>
+        </div>
+      )}
+
+      {/* Resultados lado a lado */}
+      {comparison && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+          className="grid grid-cols-1 gap-8 lg:grid-cols-2"
+        >
+          <SpotlightCard className="flex flex-col rounded-xl">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-[#8B92A0]" />
+                <span className="text-xs font-semibold text-[#E5E7EB]">
+                  LLM Directo (Sin RAG)
+                </span>
+              </div>
+              <span className="font-mono-tech inline-flex items-center gap-1 text-[11px] text-[#7A808B]">
                 <Clock className="h-3 w-3" />
                 {(comparison.latency_without_rag_ms / 1000).toFixed(2)}s
               </span>
             </div>
 
-            <div className="flex-1 whitespace-pre-line text-sm leading-relaxed text-slate-300">
+            <div className="flex-1 whitespace-pre-line px-5 py-4 text-sm leading-relaxed text-[#B4BAC6]">
               {comparison.without_rag}
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs text-slate-400">
-              <strong>Limitación observada:</strong> depende exclusivamente de la memoria
-              de entrenamiento del modelo; no puede comprobar fechas exactas del
-              Calendario 2026 ni citar páginas oficiales de la DIAN.
+            <div className="border-t border-white/[0.06] bg-white/[0.02] px-5 py-3 text-xs leading-relaxed text-[#8B92A0]">
+              <strong className="font-medium text-[#D1D5DB]">Limitación:</strong> sin
+              acceso a PDFs vigentes ni citas verificables de la DIAN.
             </div>
-          </article>
+          </SpotlightCard>
 
-          {/* Columna derecha: Pipeline RAG completo */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 px-1 text-xs font-semibold tracking-wider text-emerald-300 uppercase">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
               <ShieldCheck className="h-4 w-4" />
-              <span>TributaRAG (Multi-Query + Híbrido RRF + Pydantic + Grounding)</span>
+              <span>TributaRAG (Con RAG DIAN + Pydantic + Grounding)</span>
             </div>
             <AnswerCard
               response={comparison.with_rag}

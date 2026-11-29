@@ -1,87 +1,60 @@
 /**
- * Vista de Observabilidad (`TracesPage`): Panel "Rayos X" estilo Logfire / LangSmith.
- *
- * Permite auditar el recorrido exacto de cada consulta en TributaRAG:
- * - Línea de tiempo tipo Waterfall con duración proporcional por span (en ms).
- * - Inspector interactivo por etapa: vector de embedding generado (dimensiones,
- *   norma L2 y primeros 8 valores), consultas a ChromaDB y respuesta cruda,
- *   fusión RRF, prompts completos enviados al LLM y JSON validado por Pydantic.
+ * Vista de Observabilidad (`TracesPage`): Rayos X estilo Linear con titular metálico,
+ * SpotlightCard en paneles y Guía Didáctica fija paso a paso.
  */
 
 import { motion } from "framer-motion";
-import {
-  Activity,
-  AlertCircle,
-  Clock,
-  Cpu,
-  Database,
-  FileCheck2,
-  GitMerge,
-  RefreshCw,
-  Search,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { Activity, AlertCircle, Clock, RefreshCw, Trash2 } from "lucide-react";
 
 import { useTraces } from "../../application/hooks/useTraces";
 import type { TraceSpan } from "../../domain/types/rag";
 import { PhaseGuideCard } from "../components/PhaseGuideCard";
+import { SpotlightCard } from "../components/SpotlightCard";
 
 interface TracesPageProps {
   focusedTraceId: string | null;
 }
 
-const SPAN_STYLES: Record<
-  string,
-  { badge: string; bar: string; label: string; Icon: typeof Activity }
-> = {
+const SPAN_STYLES: Record<string, { badge: string; bar: string; label: string }> = {
   validation: {
-    badge: "bg-slate-700/60 text-slate-200 border-slate-600/60",
-    bar: "bg-slate-400",
+    badge: "text-[#A8AEB8] border-white/[0.1] bg-white/[0.04]",
+    bar: "bg-[#6E7480]",
     label: "Validación",
-    Icon: FileCheck2,
   },
   multi_query: {
-    badge: "bg-violet-500/15 text-violet-300 border-violet-500/35",
-    bar: "bg-violet-400",
+    badge: "text-[#A5B4FC] border-[#5E6AD2]/35 bg-[#5E6AD2]/15",
+    bar: "bg-[#5E6AD2]",
     label: "Multi-Query",
-    Icon: Search,
   },
   embedding: {
-    badge: "bg-amber-400/15 text-amber-300 border-amber-400/35",
+    badge: "text-amber-300 border-amber-500/30 bg-amber-500/10",
     bar: "bg-amber-400",
     label: "Embedding",
-    Icon: Cpu,
   },
   retrieval: {
-    badge: "bg-sky-500/15 text-sky-300 border-sky-500/35",
+    badge: "text-sky-300 border-sky-500/30 bg-sky-500/10",
     bar: "bg-sky-400",
     label: "ChromaDB",
-    Icon: Database,
   },
   fusion: {
-    badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
+    badge: "text-emerald-300 border-emerald-500/30 bg-emerald-500/10",
     bar: "bg-emerald-400",
     label: "Fusión RRF",
-    Icon: GitMerge,
   },
   llm_generation: {
-    badge: "bg-amber-500/20 text-amber-200 border-amber-400/45",
-    bar: "bg-gradient-to-r from-amber-400 to-amber-500",
+    badge: "text-indigo-200 border-indigo-400/35 bg-indigo-500/15",
+    bar: "bg-[#818CF8]",
     label: "LLM Gen",
-    Icon: Sparkles,
   },
   evaluation: {
-    badge: "bg-teal-500/15 text-teal-300 border-teal-500/35",
+    badge: "text-teal-300 border-teal-500/30 bg-teal-500/10",
     bar: "bg-teal-400",
     label: "Grounding",
-    Icon: FileCheck2,
   },
   llm_direct: {
-    badge: "bg-rose-500/15 text-rose-300 border-rose-500/35",
+    badge: "text-rose-300 border-rose-500/30 bg-rose-500/10",
     bar: "bg-rose-400",
     label: "Sin RAG",
-    Icon: Sparkles,
   },
 };
 
@@ -99,82 +72,81 @@ function SpanDetailInspector({ span }: { span: TraceSpan }) {
   return (
     <motion.div
       key={span.span_id}
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass-panel space-y-4 rounded-2xl p-5"
+      transition={{ duration: 0.18 }}
+      className="matte-surface overflow-hidden rounded-xl"
     >
-      {/* Cabecera del span seleccionado */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3.5">
         <div className="flex items-center gap-2.5">
           <span
-            className={`font-mono-tech rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase ${style.badge}`}
+            className={`rounded border px-2 py-0.5 text-[10px] font-medium ${style.badge}`}
           >
             {style.label}
           </span>
-          <h4 className="text-sm font-semibold text-slate-100">{span.name}</h4>
+          <h4 className="text-xs font-semibold text-white">{span.name}</h4>
         </div>
 
-        <div className="font-mono-tech flex items-center gap-3 text-[11px] text-slate-400">
-          <span>Inicio: +{formatDuration(span.start_offset_ms)}</span>
-          <span className="text-amber-300">Duración: {formatDuration(span.duration_ms)}</span>
+        <div className="font-mono-tech flex items-center gap-3 text-[11px] text-[#7A808B]">
+          <span>+{formatDuration(span.start_offset_ms)}</span>
+          <span className="text-[#F3F4F6]">{formatDuration(span.duration_ms)}</span>
         </div>
       </div>
 
-      {/* Metadatos clave (modelo, esquema Pydantic, colección, etc.) */}
-      {Object.keys(span.metadata).length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(span.metadata).map(([key, value]) => (
-            <span
-              key={key}
-              className="font-mono-tech rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300"
-            >
-              <span className="text-slate-500">{key}:</span> {String(value)}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Visualización dedicada para vectores de embedding */}
-      {vectorPreview && (
-        <div className="rounded-xl border border-amber-400/25 bg-amber-400/5 p-3.5">
-          <p className="font-mono-tech mb-2 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
-            Vector Embedding Generado · {String(span.outputs.dimensions)} dimensiones · Norma L2{" "}
-            {String(span.outputs.l2_norm)}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {vectorPreview.map((val, idx) => (
+      <div className="space-y-4 p-5">
+        {Object.keys(span.metadata).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(span.metadata).map(([key, value]) => (
               <span
-                key={idx}
-                className="font-mono-tech rounded bg-slate-950/90 px-2 py-1 text-[11px] text-amber-200"
+                key={key}
+                className="font-mono-tech rounded-md border border-white/[0.08] bg-white/[0.025] px-2.5 py-1 text-[11px] text-[#C9CDD4]"
               >
-                [{idx}] {val}
+                <span className="text-[#6C727F]">{key}:</span> {String(value)}
               </span>
             ))}
-            <span className="font-mono-tech self-center px-1 text-[11px] text-slate-500">
-              ... ({Number(span.outputs.dimensions) - vectorPreview.length} valores más)
-            </span>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Comparativa Entrada vs Salida del paso */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div>
-          <p className="font-mono-tech mb-1.5 text-[10px] font-semibold tracking-widest text-slate-400 uppercase">
-            Input (Qué entró / Prompt enviado)
-          </p>
-          <pre className="font-mono-tech max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800/90 bg-slate-950/80 p-3 text-[11px] leading-relaxed text-slate-300">
-            {JSON.stringify(span.inputs, null, 2)}
-          </pre>
-        </div>
+        {vectorPreview && (
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3.5">
+            <p className="font-mono-tech mb-2 text-[11px] text-amber-300">
+              Vector embedding · {String(span.outputs.dimensions)} dims · Norma L2{" "}
+              {String(span.outputs.l2_norm)}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {vectorPreview.map((val, idx) => (
+                <span
+                  key={idx}
+                  className="font-mono-tech rounded border border-white/[0.08] bg-[#0A0B0E] px-2 py-0.5 text-[11px] text-amber-200"
+                >
+                  [{idx}] {val}
+                </span>
+              ))}
+              <span className="font-mono-tech self-center px-1 text-[11px] text-[#7A808B]">
+                ... (+{Number(span.outputs.dimensions) - vectorPreview.length})
+              </span>
+            </div>
+          </div>
+        )}
 
-        <div>
-          <p className="font-mono-tech mb-1.5 text-[10px] font-semibold tracking-widest text-emerald-300/90 uppercase">
-            Output (Qué respondió la base / LLM)
-          </p>
-          <pre className="font-mono-tech max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800/90 bg-slate-950/80 p-3 text-[11px] leading-relaxed text-emerald-200/90">
-            {JSON.stringify(span.outputs, null, 2)}
-          </pre>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-[#8B92A0]">
+              Input (Qué entró / Prompt enviado)
+            </p>
+            <pre className="font-mono-tech max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-[#08090C] p-3.5 text-[11px] leading-relaxed text-[#D1D5DB]">
+              {JSON.stringify(span.inputs, null, 2)}
+            </pre>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-emerald-300/90">
+              Output (Qué respondió la base / LLM)
+            </p>
+            <pre className="font-mono-tech max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-[#08090C] p-3.5 text-[11px] leading-relaxed text-emerald-200/90">
+              {JSON.stringify(span.outputs, null, 2)}
+            </pre>
+          </div>
         </div>
       </div>
     </motion.div>
@@ -195,30 +167,30 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
   } = useTraces(focusedTraceId);
 
   return (
-    <div className="space-y-6">
-      {/* Cabecera del panel Rayos X */}
-      <section className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6">
+    <div className="mx-auto max-w-[1320px] space-y-7 px-6 py-9">
+      {/* Encabezado con titular metálico */}
+      <motion.section
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-6"
+      >
         <div>
-          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-[11px] font-medium text-violet-300">
-            <Activity className="h-3.5 w-3.5" />
-            Observabilidad Waterfall · Estilo Logfire / LangSmith
-          </span>
-          <h2 className="font-display mt-3 text-2xl font-semibold text-slate-50">
-            Rayos X de Consultas RAG
+          <h2 className="linear-heading text-3xl font-semibold leading-tight sm:text-[34px]">
+            Rayos X de consultas RAG
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-400">
-            Inspecciona el recorrido completo de cada petición: embeddings generados,
-            búsquedas MMR/Similarity en ChromaDB, fusión RRF, prompts enviados al LLM y
-            JSON validado por Pydantic.
+          <p className="mt-2 max-w-[66ch] text-[15px] leading-relaxed text-[#8B92A0]">
+            Inspecciona el recorrido completo de cada petición: embeddings, búsquedas en
+            ChromaDB, fusión RRF, prompts enviados al LLM y JSON validado por Pydantic.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void refresh()}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500"
+            className="linear-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-[#D1D5DB] hover:text-white"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
@@ -228,40 +200,87 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
             <button
               type="button"
               onClick={() => void clearAll()}
-              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.08] px-3.5 py-2 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/15"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Limpiar Trazas</span>
+              <span>Limpiar trazas</span>
             </button>
           )}
         </div>
-      </section>
+      </motion.section>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <p>{error}</p>
         </div>
       )}
 
       {traces.length === 0 && !isLoading ? (
-        <div className="glass-panel flex flex-col items-center justify-center rounded-3xl p-12 text-center">
-          <Activity className="h-10 w-10 text-amber-300/70" />
-          <h3 className="font-display mt-4 text-xl font-semibold text-slate-100">
+        <SpotlightCard className="flex flex-col items-center justify-center rounded-xl p-14 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-[#8B95F2]">
+            <Activity className="h-5 w-5" />
+          </span>
+          <h3 className="mt-4 text-base font-semibold text-[#F3F4F6]">
             Aún no hay trazas registradas
           </h3>
-          <p className="mt-2 max-w-md text-sm text-slate-400">
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#8B92A0]">
             Ejecuta una pregunta en <strong>Asistente RAG</strong> o en{" "}
             <strong>Sin RAG vs. Con RAG</strong> y regresa aquí para inspeccionar el
             waterfall completo paso a paso.
           </p>
-        </div>
+        </SpotlightCard>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Columna izquierda fija: historial compacto + Guía Didáctica de la fase activa */}
+          {/* Columna izquierda fija: Ejecuciones recientes arriba + Guía Didáctica abajo */}
           <aside className="lg:col-span-4">
-            <div className="space-y-4 lg:sticky lg:top-24">
-              {/* Narrativa pedagógica sincronizada con el span seleccionado */}
+            <div className="space-y-4 lg:sticky lg:top-6">
+              <div className="matte-surface overflow-hidden rounded-xl">
+                <div className="border-b border-white/[0.06] bg-white/[0.02] px-4 py-2.5">
+                  <p className="text-xs font-medium text-[#A1A8B5]">
+                    Ejecuciones recientes ({traces.length})
+                  </p>
+                </div>
+                <div className="max-h-56 divide-y divide-white/[0.05] overflow-y-auto">
+                  {traces.map((trace) => {
+                    const selected = activeTrace?.trace_id === trace.trace_id;
+                    return (
+                      <button
+                        key={trace.trace_id}
+                        type="button"
+                        onClick={() => setSelectedTraceId(trace.trace_id)}
+                        className={`w-full px-4 py-2.5 text-left transition-colors ${
+                          selected ? "bg-white/[0.06]" : "hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-tech text-[10px] text-[#8B95F2]">
+                            #{trace.trace_id}
+                          </span>
+                          <span className="font-mono-tech inline-flex items-center gap-1 text-[10px] text-[#7A808B]">
+                            <Clock className="h-3 w-3" />
+                            {formatDuration(trace.total_duration_ms)}
+                          </span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-[#E5E7EB]">
+                          {trace.question}
+                        </p>
+                        <div className="font-mono-tech mt-1 flex items-center justify-between text-[10px] text-[#6C727F]">
+                          <span>{trace.spans.length} spans</span>
+                          <span
+                            className={
+                              trace.status === "ok" ? "text-emerald-400" : "text-rose-400"
+                            }
+                          >
+                            {trace.status.toUpperCase()}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {activeTrace && activeSpan && (
                 <PhaseGuideCard
                   span={activeSpan}
@@ -288,76 +307,28 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
                   }}
                 />
               )}
-
-              {/* Selector compacto de ejecuciones recientes */}
-              <div className="space-y-2">
-                <p className="font-mono-tech px-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Ejecuciones Recientes ({traces.length})
-                </p>
-                <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-                  {traces.map((trace) => {
-                    const selected = activeTrace?.trace_id === trace.trace_id;
-                    return (
-                      <button
-                        key={trace.trace_id}
-                        type="button"
-                        onClick={() => setSelectedTraceId(trace.trace_id)}
-                        className={`w-full rounded-xl border p-3 text-left transition-all ${
-                          selected
-                            ? "border-amber-400/55 bg-amber-400/10 shadow-[0_0_24px_rgba(212,175,55,0.1)]"
-                            : "glass-panel hover:border-slate-700"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono-tech text-[10px] font-semibold text-amber-300">
-                            #{trace.trace_id}
-                          </span>
-                          <span className="font-mono-tech inline-flex items-center gap-1 text-[11px] text-slate-400">
-                            <Clock className="h-3 w-3" />
-                            {formatDuration(trace.total_duration_ms)}
-                          </span>
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-100">
-                          {trace.question}
-                        </p>
-                        <div className="font-mono-tech mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
-                          <span>{trace.spans.length} spans</span>
-                          <span
-                            className={
-                              trace.status === "ok" ? "text-emerald-400" : "text-rose-400"
-                            }
-                          >
-                            {trace.status.toUpperCase()}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </aside>
 
-          {/* Columna derecha: Waterfall + Inspector del span seleccionado */}
+          {/* Columna derecha */}
           {activeTrace && (
             <section className="space-y-5 lg:col-span-8">
-              {/* Gráfico Waterfall proporcional */}
-              <div className="glass-panel rounded-2xl p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+              <div className="matte-surface overflow-hidden rounded-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-3.5">
                   <div>
-                    <p className="font-mono-tech text-[10px] font-semibold tracking-widest text-amber-300 uppercase">
-                      Waterfall de Ejecución · Traza #{activeTrace.trace_id}
+                    <p className="font-mono-tech text-[10px] text-[#7A808B]">
+                      Traza #{activeTrace.trace_id}
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-slate-100">
+                    <h3 className="mt-0.5 text-xs font-semibold text-white">
                       {activeTrace.question}
-                    </p>
+                    </h3>
                   </div>
-                  <span className="font-mono-tech rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                  <span className="font-mono-tech rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
                     Total: {formatDuration(activeTrace.total_duration_ms)}
                   </span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="divide-y divide-white/[0.05]">
                   {activeTrace.spans.map((span) => {
                     const style = SPAN_STYLES[span.kind] ?? SPAN_STYLES.validation;
                     const total = Math.max(1, activeTrace.total_duration_ms);
@@ -370,25 +341,26 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
                         key={span.span_id}
                         type="button"
                         onClick={() => setSelectedSpanId(span.span_id)}
-                        className={`grid w-full grid-cols-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${
-                          isSelected
-                            ? "border-amber-400/55 bg-amber-400/10"
-                            : "border-slate-800/70 bg-slate-900/45 hover:border-slate-700"
+                        className={`grid w-full grid-cols-12 items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                          isSelected ? "bg-white/[0.06]" : "hover:bg-white/[0.025]"
                         }`}
                       >
                         <div className="col-span-5 flex items-center gap-2 overflow-hidden">
                           <span
-                            className={`font-mono-tech shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase ${style.badge}`}
+                            className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium ${style.badge}`}
                           >
                             {style.label}
                           </span>
-                          <span className="truncate text-xs font-medium text-slate-200">
+                          <span
+                            className={`truncate text-xs ${
+                              isSelected ? "font-semibold text-white" : "text-[#C9CDD4]"
+                            }`}
+                          >
                             {span.name}
                           </span>
                         </div>
 
-                        {/* Barra temporal proporcional */}
-                        <div className="col-span-5 h-3 rounded-full bg-slate-950/90 p-0.5">
+                        <div className="col-span-5 h-2 rounded-full bg-white/[0.06] p-0.5">
                           <div
                             className={`h-full rounded-full ${style.bar}`}
                             style={{
@@ -398,7 +370,7 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
                           />
                         </div>
 
-                        <div className="font-mono-tech col-span-2 text-right text-[11px] text-slate-300">
+                        <div className="font-mono-tech col-span-2 text-right text-[11px] text-[#A1A8B5]">
                           {formatDuration(span.duration_ms)}
                         </div>
                       </button>
@@ -407,7 +379,6 @@ export function TracesPage({ focusedTraceId }: TracesPageProps) {
                 </div>
               </div>
 
-              {/* Inspector detallado del span seleccionado */}
               {activeSpan && <SpanDetailInspector span={activeSpan} />}
             </section>
           )}

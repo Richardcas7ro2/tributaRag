@@ -1,6 +1,6 @@
 /**
  * Componente raíz (`App`): coordina la navegación entre las 4 vistas principales
- * (Asistente RAG, Comparador, Rayos X / Trazas y Base de Conocimiento).
+ * con transiciones rápidas y sobrias (150ms, modo Operate).
  */
 
 import { useState } from "react";
@@ -29,10 +29,10 @@ export function App() {
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
         >
           {activeTab === "chat" && <ChatPage onInspectTrace={handleInspectTrace} />}
           {activeTab === "compare" && (

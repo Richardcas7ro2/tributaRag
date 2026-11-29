@@ -1,28 +1,18 @@
 /**
- * Vista principal (`ChatPage`): Workspace interactivo de consultas RAG DIAN.
- *
- * Combina:
- * - Columna izquierda (2/3): barra de controles (top_k, evaluador), historial
- *   de preguntas con `AnswerCard`, `PipelineStepper` animado y preguntas sugeridas.
- * - Columna derecha (1/3): `EvidencePanel` fijo para inspeccionar sub-consultas
- *   Multi-Query y los fragmentos exactos recuperados de los PDFs.
+ * Vista principal (`ChatPage`): Workspace conversacional RAG estilo Linear
+ * con titular escultórico metálico, tarjetas reactivas Spotlight y panel lateral fijo.
  */
 
 import { type FormEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  AlertCircle,
-  SendHorizontal,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, ArrowUp, ArrowUpRight, Trash2 } from "lucide-react";
 
 import { useRagWorkspace } from "../../application/hooks/useRagWorkspace";
 import { SUGGESTED_DIAN_QUESTIONS } from "../../domain/types/rag";
 import { AnswerCard } from "../components/AnswerCard";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { PipelineStepper } from "../components/PipelineStepper";
+import { SpotlightCard } from "../components/SpotlightCard";
 
 interface ChatPageProps {
   onInspectTrace: (traceId: string) => void;
@@ -57,36 +47,40 @@ export function ChatPage({ onInspectTrace }: ChatPageProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Columna principal: chat tributario y tarjetas estructuradas */}
-      <section className="flex flex-col gap-4 lg:col-span-8">
-        {/* Barra superior de configuración rápida del pipeline */}
-        <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <label className="flex items-center gap-2 text-slate-300">
-              <span className="font-mono-tech text-[11px] text-slate-400">TOP-K:</span>
+    <div className="flex min-h-screen flex-col xl:flex-row">
+      {/* Columna central */}
+      <section className="flex min-w-0 flex-1 flex-col">
+        {/* Barra superior de controles */}
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0A0B0E]/85 px-6 py-2.5 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <label className="linear-btn-secondary flex items-center gap-2 rounded-md px-2.5 py-1 text-[#A1A8B5]">
+              <span className="text-[#6C727F]">Top-K:</span>
               <select
                 value={topK}
                 onChange={(e) => setTopK(Number(e.target.value))}
-                className="font-mono-tech rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-amber-300 focus:border-amber-400 focus:outline-none"
+                className="font-mono-tech bg-transparent text-xs font-medium text-white focus:outline-none"
               >
                 {[2, 3, 4, 6].map((val) => (
-                  <option key={val} value={val}>
-                    {val} chunks
+                  <option key={val} value={val} className="bg-[#14161B]">
+                    {val}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2 text-slate-300">
+            <label className="linear-btn-secondary flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1 text-[#A1A8B5]">
               <input
                 type="checkbox"
                 checked={includeEvaluation}
                 onChange={(e) => setIncludeEvaluation(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-600 accent-emerald-500"
+                className="h-3 w-3 rounded accent-[#5E6AD2]"
               />
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Evaluador Grounding</span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  includeEvaluation ? "bg-emerald-400" : "bg-[#6C727F]"
+                }`}
+              />
+              <span>Grounding: {includeEvaluation ? "ON" : "OFF"}</span>
             </label>
           </div>
 
@@ -94,147 +88,152 @@ export function ChatPage({ onInspectTrace }: ChatPageProps) {
             <button
               type="button"
               onClick={clearConversation}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs text-[#8B92A0] transition-colors hover:bg-white/[0.05] hover:text-white"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Limpiar sesión</span>
+              <span>Limpiar conversación</span>
             </button>
           )}
         </div>
 
-        {/* Estado inicial: bienvenida editorial y preguntas sugeridas de demostración */}
-        {turns.length === 0 && !isLoading && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-3xl p-6 sm:p-8"
-          >
-            <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-medium text-amber-300">
-              <Sparkles className="h-3 w-3" />
-              Clean Architecture · LangChain v1 · Pydantic v2
-            </span>
-            <h2 className="font-display mt-4 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
-              Consulta normativa tributaria de la{" "}
-              <span className="text-amber-300">DIAN</span> con citas verificables.
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-              Cada respuesta pasa por expansión Multi-Query, recuperación híbrida
-              (MMR 70% + Similarity 30% con RRF), validación estricta con Pydantic y
-              auditoría automática de fidelidad sobre los 5 PDFs oficiales indexados.
-            </p>
+        {/* Área de lectura centrada */}
+        <div className="mx-auto flex w-full max-w-[800px] flex-1 flex-col justify-between px-6 py-9">
+          <div className="space-y-8 pb-8">
+            {/* Estado inicial con titular metálico de presencia y SpotlightCards */}
+            {turns.length === 0 && !isLoading && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: "easeOut" }}
+                className="pt-4"
+              >
+                <h2 className="linear-heading text-3xl font-semibold leading-tight sm:text-[36px]">
+                  Asistente tributario DIAN
+                </h2>
+                <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-[#8B92A0]">
+                  Consulta normativa oficial de la DIAN con expansión Multi-Query,
+                  recuperación híbrida RRF, salida estructurada Pydantic v2 y auditoría
+                  de fidelidad sobre los 5 PDFs indexados.
+                </p>
 
-            {/* Tarjetas de preguntas sugeridas */}
-            <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {SUGGESTED_DIAN_QUESTIONS.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => void askQuestion(item.question)}
-                  className="group rounded-xl border border-slate-800/90 bg-slate-900/55 p-3.5 text-left transition-all hover:border-amber-400/45 hover:bg-amber-400/5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-100 group-hover:text-amber-200">
-                      {item.label}
-                    </span>
-                    <span className="font-mono-tech rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
-                      {item.tag}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-400">
-                    {item.question}
+                <div className="mt-8">
+                  <p className="mb-3 text-xs font-medium text-[#6C727F]">
+                    Consultas sugeridas para demostración
                   </p>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {/* Historial de turnos */}
-        <div className="space-y-5">
-          {turns.map((turn) => (
-            <div key={turn.id} className="space-y-3">
-              {/* Burbuja de pregunta del usuario */}
-              <div className="flex justify-end">
-                <div className="max-w-2xl rounded-2xl rounded-tr-sm border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-sm text-amber-50">
-                  <p className="leading-relaxed">{turn.question}</p>
-                  <span className="font-mono-tech mt-1 block text-right text-[10px] text-amber-300/70">
-                    {turn.createdAt}
-                  </span>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {SUGGESTED_DIAN_QUESTIONS.map((item, idx) => (
+                      <motion.div
+                        key={item.label}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.22, delay: idx * 0.04 }}
+                      >
+                        <SpotlightCard
+                          asButton
+                          onClick={() => void askQuestion(item.question)}
+                          className="group flex h-full w-full flex-col justify-between rounded-xl p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[13.5px] font-semibold text-[#F3F4F6] transition-colors group-hover:text-white">
+                              {item.label}
+                            </span>
+                            <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6C727F] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#8B95F2]" />
+                          </div>
+                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#8B92A0]">
+                            {item.question}
+                          </p>
+                        </SpotlightCard>
+                      </motion.div>
+                    ))}
+                  </div>
                 </div>
+              </motion.div>
+            )}
+
+            {/* Turnos de conversación */}
+            {turns.map((turn) => (
+              <div
+                key={turn.id}
+                className="space-y-5 border-b border-white/[0.06] pb-8 last:border-b-0"
+              >
+                <div className="matte-surface rounded-xl px-4 py-3.5">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#6C727F]">
+                    <span className="font-medium text-[#8B92A0]">Consulta tributaria</span>
+                    <span className="font-mono-tech">{turn.createdAt}</span>
+                  </div>
+                  <p className="text-sm font-medium leading-relaxed text-[#F3F4F6]">
+                    {turn.question}
+                  </p>
+                </div>
+
+                <AnswerCard
+                  response={turn.response}
+                  isSelected={activeTurn?.id === turn.id}
+                  onSelectTurn={() => {
+                    setSelectedTurnId(turn.id);
+                    setHighlightedFragment(null);
+                  }}
+                  onCitationClick={(fragmentNumber) =>
+                    selectCitation(turn.id, fragmentNumber)
+                  }
+                  onInspectTrace={onInspectTrace}
+                />
               </div>
+            ))}
 
-              {/* Tarjeta estructurada de respuesta RAG */}
-              <AnswerCard
-                response={turn.response}
-                isSelected={activeTurn?.id === turn.id}
-                onSelectTurn={() => {
-                  setSelectedTurnId(turn.id);
-                  setHighlightedFragment(null);
-                }}
-                onCitationClick={(fragmentNumber) =>
-                  selectCitation(turn.id, fragmentNumber)
-                }
-                onInspectTrace={onInspectTrace}
-              />
-            </div>
-          ))}
-        </div>
+            <AnimatePresence>
+              {isLoading && (
+                <PipelineStepper
+                  activeStage={activeStage}
+                  includeEvaluation={includeEvaluation}
+                />
+              )}
+            </AnimatePresence>
 
-        {/* Animación del pipeline en ejecución */}
-        <AnimatePresence>
-          {isLoading && (
-            <PipelineStepper
-              activeStage={activeStage}
-              includeEvaluation={includeEvaluation}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Banner de error limpio */}
-        {error && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-            <p>{error}</p>
+            {error && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <p>{error}</p>
+              </div>
+            )}
           </div>
-        )}
 
-        {/* Caja de entrada de consulta */}
-        <form
-          onSubmit={handleSubmit}
-          className="glass-panel sticky bottom-4 flex items-center gap-2 rounded-2xl p-2 shadow-2xl"
-        >
-          <input
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Pregunta sobre calendario 2026, Formulario 210, RST, factura electrónica o RUT..."
-            disabled={isLoading}
-            className="flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={isLoading || inputValue.trim().length < 3}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          {/* Barra de entrada inferior estilo command bar biselada */}
+          <form
+            onSubmit={handleSubmit}
+            className="matte-surface sticky bottom-4 flex items-center gap-2 rounded-xl p-1.5 transition-colors focus-within:border-[#5E6AD2]/60"
           >
-            <span>Consultar</span>
-            <SendHorizontal className="h-3.5 w-3.5" />
-          </button>
-        </form>
+            <input
+              type="text"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Haz una pregunta sobre calendario 2026, Formulario 210, RST, factura electrónica o RUT..."
+              disabled={isLoading}
+              className="flex-1 bg-transparent px-3 py-2 text-sm text-[#F3F4F6] placeholder-[#6C727F] focus:outline-none disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={isLoading || inputValue.trim().length < 3}
+              className="linear-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <span>Consultar</span>
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+          </form>
+        </div>
       </section>
 
-      {/* Columna lateral: Inspector de Evidencia (sticky en desktop) */}
-      <div className="lg:col-span-4">
-        <div className="lg:sticky lg:top-24 lg:h-[calc(100vh-7.5rem)]">
-          <EvidencePanel
-            activeTurn={activeTurn}
-            highlightedFragment={highlightedFragment}
-            onSelectFragment={(fragmentNumber) =>
-              setHighlightedFragment(
-                highlightedFragment === fragmentNumber ? null : fragmentNumber,
-              )
-            }
-          />
-        </div>
+      {/* Panel derecho fijo: Evidencia Documental */}
+      <div className="w-full shrink-0 xl:sticky xl:top-0 xl:h-screen xl:w-[348px]">
+        <EvidencePanel
+          activeTurn={activeTurn}
+          highlightedFragment={highlightedFragment}
+          onSelectFragment={(fragmentNumber) =>
+            setHighlightedFragment(
+              highlightedFragment === fragmentNumber ? null : fragmentNumber,
+            )
+          }
+        />
       </div>
     </div>
   );
